@@ -1,0 +1,36 @@
+name: Aktualizace jízdních řádů
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency: pages
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stáhnout data PID
+        run: curl -fL --retry 5 --retry-delay 30 -o PID_GTFS.zip https://data.pid.cz/PID_GTFS.zip
+      - name: Převést data
+        run: python3 build.py PID_GTFS.zip web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: Nenechat plánované spouštění po 60 dnech vypnout
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/aktualizace.yml/enable"
