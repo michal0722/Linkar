@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Linkář</title>
+<meta name="claude:search" content="Jízdní řády Pražské integrované dopravy v češtině. Člověk si otevře celý řád linky po směrech a dnech, odjezdy ze zastávky nebo vyhledá spojení s přestupy. Mobilní aplikace s červenou hlavičkou a barevnými čísly linek. Timetable, transit planner, GTFS PID, MHD Praha.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a3161a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Sofia;src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Sofia;src:url(font-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF,U+2C60-2C7F}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151213);--ink:light-dark(#1b1516,#f3eeee);--soft:light-dark(#655a5b,#b3a7a8);--line:light-dark(#e3dcdc,#383031);--alt:light-dark(#f6f2f2,#1f1a1b);--red:light-dark(#a3161a,#8a1418);--link:light-dark(#a3161a,#ff9d98);--now:#ffd400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Sofia,"Roboto Condensed",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:72px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--now);outline-offset:1px}
+h1,h2,p{margin:0}
+.wrap{max-width:900px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--red);color:#fff;padding:14px 0 16px}
+header h1{font-size:32px;line-height:1.05;font-weight:800}
+header p{margin-top:4px}
+.top{display:flex;gap:14px;align-items:center}
+.top>div{flex:1}
+.back,.star{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:8px}
+.back{margin-left:-12px;margin-right:-10px}.star{margin-right:-10px}
+.star[aria-pressed=true] path{fill:currentColor}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big{font-size:44px;font-weight:800;line-height:1}
+.field{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:46px;padding:0 12px;width:100%}
+header .field{border-color:transparent}
+h2{font-size:20px;font-weight:750;margin:22px 0 8px}
+.badge{display:inline-grid;place-items:center;min-width:42px;height:28px;padding:0 6px;border-radius:5px;font-weight:750;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px}
+.grid .badge{height:44px;font-size:19px}
+.row{display:flex;gap:12px;align-items:center;width:100%;min-height:52px;padding:7px 0;border-bottom:1px solid var(--line)}
+.row .grow{flex:1}.row small,.soft{color:var(--soft);font-size:15px}
+.row small{display:block}
+.row b{font-weight:700}
+.time{font-weight:750;font-size:20px;min-width:52px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.bar>*{flex:1 1 130px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;min-height:46px;padding:4px 10px;text-align:center;line-height:1.15}
+.seg button+button{border-left:1px solid var(--line)}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.main{background:var(--red);color:#fff;font-weight:750;border-radius:8px;min-height:48px;padding:0 18px;text-align:center}
+.plain{border:1px solid var(--line);border-radius:8px;min-height:46px;padding:0 14px;text-align:center}
+.link{color:var(--link);font-weight:650;min-height:44px}
+.empty{padding:28px 0;color:var(--soft)}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5}
+nav div{display:flex;max-width:900px;margin:auto}
+nav a{flex:1;display:grid;justify-items:center;gap:2px;padding:8px 0 9px;font-size:14px;color:var(--soft)}
+nav [aria-current=page]{color:var(--link);font-weight:750}
+#note{background:var(--now);color:#1b1516}#note .wrap{display:flex;gap:12px;align-items:center;padding-block:8px}#note span{flex:1}#note button{font-weight:750;min-height:44px;text-decoration:underline}
+/* řád linky */
+.tt{overflow-x:auto;border-block:1px solid var(--line);--h:32px;position:relative}
+.tt>div{display:flex;width:max-content;background:repeating-linear-gradient(var(--alt) 0 var(--h),transparent var(--h) calc(2*var(--h)))}
+.names{position:sticky;left:0;z-index:2;width:min(46vw,260px);background:repeating-linear-gradient(var(--alt) 0 var(--h),var(--bg) var(--h) calc(2*var(--h)));border-right:1px solid var(--line)}
+.names>*{display:block;height:var(--h);line-height:var(--h);width:100%;padding:0 8px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.col{white-space:pre;line-height:var(--h);width:52px;text-align:right;padding-right:8px;font-size:16px;flex:none}
+.col.gone{color:var(--soft);opacity:.65}
+.col.next{background:var(--now);color:#1b1516;font-weight:700}
+.hours{width:100%;border-collapse:collapse}
+.hours tr:nth-child(odd){background:var(--alt)}
+.hours th{width:52px;font-size:20px;font-weight:800;text-align:right;padding:5px 12px 5px 0;vertical-align:top}
+.hours td{padding:3px 0}
+.hours button{min-width:40px;min-height:34px;padding:0 5px;text-align:center;font-size:18px}
+.hours sup{font-size:13px;line-height:0}
+.hours .gone{color:var(--soft);opacity:.65}.hours .next{background:var(--now);color:#1b1516;font-weight:750;border-radius:5px}
+/* průběh spoje */
+.stops{list-style:none;margin:8px 0;padding:0}
+.stops a{display:grid;grid-template-columns:54px 18px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:40px}
+.stops i{align-self:stretch;position:relative}
+.stops i::before{content:"";position:absolute;left:7px;width:4px;top:0;bottom:0;background:var(--c)}
+.stops li:first-child i::before{top:50%}.stops li:last-child i::before{bottom:50%}
+.stops i::after{content:"";position:absolute;left:3px;top:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--c)}
+.stops .off{opacity:.55}
+/* spojení */
+.od{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+.od>div{display:grid;gap:8px}
+.pick{position:relative}
+.sug{position:absolute;z-index:6;inset:calc(100% + 2px) 0 auto;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;max-height:320px;overflow:auto;box-shadow:0 8px 24px #0004}
+.sug button{display:block;width:100%;padding:8px 12px;min-height:46px;border-bottom:1px solid var(--line)}
+.sug small{display:block;color:var(--soft);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip{border-bottom:1px solid var(--line)}
+.trip summary{list-style:none;cursor:pointer;padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline}
+.trip summary::-webkit-details-marker{display:none}
+.trip summary strong{font-size:23px;font-weight:800}
+.chain{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.leg{padding:4px 0 14px}
+.leg .row{border:0;min-height:44px;padding:0}
+.pt{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;padding:3px 0}
+.pt b{font-size:18px}
+.walk{color:var(--soft);padding:2px 0 14px 62px}
+</style>
+</head>
+<body>
+<div id="note" role="status" hidden></div>
+<div id="app"><header><div class="wrap"><h1>Linkář</h1><p id="load">Načítám jízdní řády…</p></div></header></div>
+<nav aria-label="Hlavní"><div>
+<a href="#linky"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 21l1.500-4M16 21l-1.500-4M8 14h.01M16 14h.01"/></svg>Linky</a>
+<a href="#spojeni"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.500"/><circle cx="18" cy="5" r="2.500"/><path d="M8.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/></svg>Spojení</a>
+<a href="#zastavky"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Zastávky</a>
+</div></nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>
