@@ -1,0 +1,23 @@
+{
+  "id": "linkar",
+  "name": "Linkář PID",
+  "description": "Jízdní řády Pražské integrované dopravy, které fungují i bez internetu",
+  "language": "cs",
+  "feed": "https://data.pid.cz/PID_GTFS.zip",
+  "source": "Pražská integrovaná doprava (ROPID), CC BY 4.0",
+  "days": 14,
+  "golemio": true,
+  "onDemand": {
+    "text": "PID Haló: objednejte nejpozději 30 minut předem na {0}, na {1} nebo v aplikaci PID Lítačka.",
+    "links": [
+      {
+        "label": "221 228 088",
+        "url": "tel:+420221228088"
+      },
+      {
+        "label": "halopid.cz",
+        "url": "https://www.halopid.cz/"
+      }
+    ]
+  }
+}
