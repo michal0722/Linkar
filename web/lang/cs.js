@@ -327,7 +327,8 @@ export default {
     valid: 'Klíč je platný.',
     validEmpty: 'Klíč je platný, aktuálně však nebyly vráceny žádné odjezdy.',
     notSaved: 'Klíč nebylo možné uložit, prohlížeč ukládání blokuje.',
-    others: 'Další jízdní řády',
+    update: 'Aktualizace',
+    firstOnline: 'Tyto jízdní řády ještě nejsou staženy. Pro první otevření je nutné připojení k internetu.',
     version: '{name}, verze {version}',
   },
 };

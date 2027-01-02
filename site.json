@@ -1,0 +1,5 @@
+{
+  "name": "Linkář",
+  "description": "Jízdní řády, které fungují i bez internetu",
+  "default": "pid"
+}

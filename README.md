@@ -2,12 +2,14 @@
 
 Offline public transport timetables in your phone, built from open data.
 
-The app shows lines and their timetables, departures from stops, and searches for journeys. It is a small web app that can be added to the home screen and works without the internet. This repository builds two apps from the same code:
+The app shows lines and their timetables, departures from stops, and searches for journeys. It is a small web app that can be added to the home screen and works without the internet. It holds these timetables, switched in Settings:
 
-| App | Address | Data |
+| Timetables | Address | Data |
 |---|---|---|
-| Linkář PID | `/pid/` | Prague Integrated Transport, GTFS |
-| Linkář Kladno | `/kladno/` | Kladno city buses, national timetable system (CIS JŘ), NeTEx |
+| Prague Integrated Transport (PID) | `/pid/` | GTFS |
+| Kladno city buses | `/kladno/` | National timetable system (CIS JŘ), NeTEx |
+
+The app opens with the timetables used last, PID the first time. A phone downloads only the timetables it opens.
 
 Another city can be added with one small file.
 
@@ -19,29 +21,31 @@ Linkář is an unofficial app, not connected with ROPID, DPP, ARRIVA or the Mini
 
 1. Create a **public** repository on GitHub with `master` as its default branch and upload the contents of this folder to it. The `.github` folder is hidden on some systems. If it does not upload, use **Add file > Create new file**, name the file `.github/workflows/deploy.yml` and paste the contents.
 2. In **Settings > Pages**, set **Source** to **GitHub Actions**.
-3. In the **Actions** tab, open **Deploy** and choose **Run workflow**. When it finishes, links to all apps are at `https://YOUR-NAME.github.io/REPOSITORY/`.
+3. In the **Actions** tab, open **Deploy** and choose **Run workflow**. When it finishes, the app is at `https://YOUR-NAME.github.io/REPOSITORY/`.
 
-GitHub then downloads fresh data and rebuilds the apps every day. If one source is down, its app stays as it was. The app announces new timetables, and downloads them only after a tap.
+GitHub then downloads fresh data and rebuilds the app every day. If one source is down, its timetables stay as they were. The app announces new timetables, and downloads them only after a tap.
 
 ## Versions
 
-All apps share one version, shown under Settings. It comes from git tags:
+The version shown under Settings comes from git tags:
 
-- Create a tag or a release, for example `v1.2`. The apps are rebuilt and show version 1.2.
+- Create a tag or a release, for example `v1.2`. The app is rebuilt and shows version 1.2.
 - Commits made after the tag show as `1.2-3-gabc1234`, which means three commits after 1.2.
 
 There is no version number to edit in the code. Phones offer the update whenever any file of the app changes.
 
 Tags must be on the `master` branch, because the app is always built from it.
 
-## Add or remove an app
+## Add or remove timetables
 
-Each file in `feeds/` is one app. The name of the file is its address, so `feeds/brno.json` becomes `/brno/`. The apps link to each other in Settings. To remove an app, delete its file.
+The name of the app and the timetables opened the first time (`default`) are in `site.json`.
+
+Each file in `feeds/` is one set of timetables. The name of the file is its address, so `feeds/brno.json` becomes `/brno/`. It appears in Settings by itself. To remove it, delete the file.
 
 | Key | Meaning |
 |---|---|
-| `id` | Short name, `a-z`, `0-9` and `-`. Data in the phone is stored under it, so each app needs its own. Do not change it later. |
-| `name`, `description` | Name and description of the app |
+| `id` | Short name, `a-z`, `0-9` and `-`. Data in the phone is stored under it, so each file needs its own. Do not change it later. |
+| `name` | Name shown in Settings |
 | `language` | File in `web/lang` with the texts |
 | `feed` | Address of the zip file with data |
 | `source` | Source and licence of the data, shown in the app |
@@ -55,7 +59,7 @@ Each file in `feeds/` is one app. The name of the file is its address, so `feeds
 ```json
 {
   "id": "my-city",
-  "name": "My City Timetables",
+  "name": "My City Transport",
   "language": "cs",
   "feed": "https://example.com/gtfs.zip",
   "source": "My City Transport, CC BY 4.0"
@@ -97,8 +101,8 @@ They need the internet and a personal API key from https://api.golemio.cz/api-ke
 Python 3.9 or newer is enough, no packages are needed.
 
 ```sh
-python3 build.py                          # downloads all data and builds all apps
-python3 build.py pid --feed gtfs.zip      # builds one app from a downloaded file
+python3 build.py                          # downloads all data and builds everything
+python3 build.py pid --feed gtfs.zip      # builds one set from a downloaded file
 python3 -m http.server --directory dist   # open http://localhost:8000
 ```
 
@@ -106,10 +110,11 @@ python3 -m http.server --directory dist   # open http://localhost:8000
 
 | File | Purpose |
 |---|---|
-| `feeds/` | Settings of each app |
+| `site.json` | Name of the app and the default timetables |
+| `feeds/` | Settings of each set of timetables |
 | `build.py` | Turns the data into a compact form and writes the finished site to `dist/` |
 | `netex.py` | Reads the national timetable system |
-| `home/` | Page with links to the apps |
+| `home/` | Opening page, goes to the timetables used last |
 | `web/engine.js` | Timetables, departures and journey search |
 | `web/app.js` | Screens of the app |
 | `web/lang/` | Texts |

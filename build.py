@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn public transport feeds into offline timetable web apps.
 
-python3 build.py                     builds every app in feeds/ and a page with links to them
+python3 build.py                     builds all timetables in feeds/ and the opening page
 python3 build.py pid --feed FILE     builds only feeds/pid.json, from a file already downloaded
 
 The finished site is written to dist/, each app to its own folder.
@@ -25,35 +25,49 @@ args = args.parse_args()
 escape = lambda s: s.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
 
 
+with open(os.path.join(HERE, "site.json"), encoding="utf-8") as f:
+    site = json.load(f)
+
+
 def settings(app):
     with open(os.path.join(HERE, "feeds", app + ".json"), encoding="utf-8") as f:
         return json.load(f)
 
 
 def app_names():
-    return sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(HERE, "feeds", "*.json")))
+    """The default one comes first."""
+    names = (os.path.basename(f)[:-5] for f in glob.glob(os.path.join(HERE, "feeds", "*.json")))
+    return sorted(names, key=lambda a: (a != site.get("default"), a))
 
 
 def build_all():
     """Each app is built separately; when one fails, its previous version in dist/ stays."""
     apps = app_names()
-    links, failed = "", []
+    built, failed = [], []
     for app in apps:
         extra = ["--date", args.date] if args.date else []
         if subprocess.run([sys.executable, os.path.abspath(__file__), app, "--version", args.version, "--out", args.out, *extra]).returncode:
             failed.append(app)
             print(f"::warning::{app} could not be built" + (", its previous version stays" if os.path.exists(os.path.join(args.out, app, "data.json")) else ""), flush=True)
         if os.path.exists(os.path.join(args.out, app, "data.json")):
-            links += f'<a href="{app}/"><b>{escape(settings(app)["name"])}</b>{escape(settings(app).get("description", ""))}</a>\n'
+            built.append(app)
     for old in glob.glob(os.path.join(args.out, "*", "version.json")):
         if os.path.basename(os.path.dirname(old)) not in apps:
             shutil.rmtree(os.path.dirname(old))              # apps removed from feeds/
-    if len(failed) == len(apps) or not links:
+    if len(failed) == len(apps):
         sys.exit("No app could be built.")
-    shutil.copy(os.path.join(HERE, "home", "sw.js"), args.out)
     shutil.copy(os.path.join(HERE, "web", "icon-192.png"), args.out)
-    with open(os.path.join(HERE, "home", "index.html"), encoding="utf-8") as f, open(os.path.join(args.out, "index.html"), "w", encoding="utf-8") as out:
-        out.write(f.read().replace("{{apps}}", links))
+    with open(os.path.join(HERE, "home", "index.html"), encoding="utf-8") as f:
+        page = f.read()
+    first = site.get("default") if site.get("default") in built else built[0]
+    for key, value in (("name", escape(site["name"])), ("apps", json.dumps(built)), ("default", first),
+                       ("links", " ".join(f'<a href="{a}/">{escape(settings(a)["name"])}</a>' for a in built))):
+        page = page.replace("{{" + key + "}}", value)
+    with open(os.path.join(HERE, "home", "sw.js"), encoding="utf-8") as f:
+        worker = f.read().replace("{{build}}", f"{zlib.crc32(page.encode()):08x}")
+    for name, content in (("index.html", page), ("sw.js", worker)):
+        with open(os.path.join(args.out, name), "w", encoding="utf-8") as f:
+            f.write(content)
 
 
 if not args.app:
@@ -499,8 +513,8 @@ shutil.copytree(os.path.join(HERE, "web"), args.out, dirs_exist_ok=True)
 if not os.path.exists(os.path.join(args.out, "lang", config["language"] + ".js")):
     sys.exit(f"web/lang/{config['language']}.js does not exist, translate one of the files in web/lang.")
 version = re.sub(r"^v(?=\d)", "", args.version)
-public = {**{k: config.get(k) for k in ("id", "name", "source", "golemio", "onDemand")}, "walking": config.get("walking", True),
-          "others": [{"name": settings(a)["name"], "url": f"../{a}/"} for a in app_names() if a != args.app]}
+public = {**{k: config.get(k) for k in ("id", "source", "golemio", "onDemand")}, "name": site["name"], "app": args.app, "walking": config.get("walking", True),
+          "apps": [{"app": a, "id": settings(a)["id"], "name": settings(a)["name"]} for a in app_names()]}
 write("config.js", f"// written by build.py\nexport {{ default as strings }} from './lang/{config['language']}.js';\nexport const config = {json.dumps({**public, 'version': version}, ensure_ascii=False, indent=2)};\n")
 
 
@@ -510,9 +524,9 @@ def fill(name, values):
     write(name, re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], page))
 
 
-fill("index.html", {"name": escape(config["name"]), "description": escape(config.get("description", "")), "language": config["language"]})
+fill("index.html", {"name": escape(site["name"]), "description": escape(site.get("description", "")), "language": config["language"]})
 fill("manifest.webmanifest", {k: json.dumps(v, ensure_ascii=False)[1:-1] for k, v in
-                              (("name", config["name"]), ("description", config.get("description", "")), ("language", config["language"]))})
+                              (("name", site["name"]), ("description", site.get("description", "")), ("language", config["language"]))})
 files = sorted(os.path.relpath(os.path.join(d, f), args.out).replace(os.sep, "/") for d, _, fs in os.walk(args.out) for f in fs)
 files = [f for f in files if f != "sw.js" and not f.startswith("lang/") or f == f"lang/{config['language']}.js"]
 digest = hashlib.sha256()
@@ -524,4 +538,4 @@ fill("sw.js", {"id": config["id"], "build": digest.hexdigest()[:12], "files": js
 size = max(0.1, round(len(gzip.compress(text.encode(), 6)) / 1e6, 1))
 write("data.json", text)
 write("version.json", json.dumps({"version": data["version"], "feed": data["feed"], "fmt": FORMAT, "mb": size}))
-print(f"{config['name']} {version} is in {args.out}/, timetables to download: {size} MB")
+print(f"{config['name']}, version {version} is in {args.out}/, timetables to download: {size} MB")

@@ -1,7 +1,6 @@
 {
   "id": "linkar",
-  "name": "Linkář PID",
-  "description": "Jízdní řády Pražské integrované dopravy, které fungují i bez internetu",
+  "name": "Pražská integrovaná doprava",
   "language": "cs",
   "feed": "https://data.pid.cz/PID_GTFS.zip",
   "source": "Pražská integrovaná doprava (ROPID), CC BY 4.0",

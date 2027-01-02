@@ -1,11 +1,14 @@
-// The address of this page used to belong to a single app. Its old service worker is replaced by this one,
-// which fetches the new page past the browser cache, removes itself and reloads the open windows.
-const here = self.registration.scope;
-self.addEventListener('install', () => self.skipWaiting());
+// Lets the opening page work offline. It also replaces the service worker of the older version that lived at this address.
+const NAME = 'timetables-home-{{build}}', here = self.registration.scope;
+self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.add(new Request(here, { cache: 'reload' }))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  await self.clients.claim();
-  await fetch(here, { cache: 'reload' }).catch(() => {});
-  const windows = await self.clients.matchAll({ type: 'window' });
-  await self.registration.unregister();
-  for (const w of windows) if (w.url.split('#')[0] === here) w.navigate(here).catch(() => {});
+  let old = false;
+  for (const n of await caches.keys()) {
+    if (n.startsWith('timetables-home-') && n !== NAME) await caches.delete(n);
+    if (/^linkar-app-\d{1,3}$/.test(n)) { old = true; await caches.delete(n); }
+  }
+  if (old) for (const w of await self.clients.matchAll({ type: 'window' })) if (w.url.split('#')[0] === here) w.navigate(here).catch(() => {});
 })()));
+self.addEventListener('fetch', e => {
+  if (e.request.mode === 'navigate' && e.request.url.split(/[?#]/)[0] === here) e.respondWith(caches.open(NAME).then(c => c.match(here)).then(r => r || fetch(e.request)));
+});

@@ -38,6 +38,7 @@ async function download() {
   return data;
 }
 async function boot() {
+  try { localStorage.setItem('timetables.app', config.app); } catch {}   // the opening page returns here
   document.documentElement.lang = strings.language;
   document.querySelectorAll('[data-text]').forEach(e => { e.textContent = tx(e.dataset.text); });
   $('nav').setAttribute('aria-label', tx('menu.main'));
@@ -726,11 +727,11 @@ function pageSettings() {
   const key = setting.key, radios = (name, val, opts) => opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" id="${name}-${v}" value="${v}"${v === val ? ' checked' : ''}><span>${l}</span></label>`).join('');
   const link = { wifi: tx('settings.onWifi'), cellular: tx('settings.onMobile'), unknown: tx('settings.unknown') }[net()];
   app.innerHTML = head(tx('menu.settings')) + `<main class="wrap">
-   ${config.others.length ? `<h2>${tx('settings.others')}</h2><div class="bar">${config.others.map(o => `<a class="plain" href="${esc(o.url)}">${esc(o.name)}</a>`).join('')}</div>` : ''}
+   ${config.apps.length > 1 ? `<fieldset><legend><h2>${tx('settings.timetables')}</h2></legend>${radios('app', config.app, config.apps.map(a => [a.app, esc(a.name)]))}</fieldset><p id="appmsg" role="status"></p>` : ''}
    <fieldset><legend><h2>${tx('settings.start')}</h2></legend>${radios('start', setting.start, [['lines', tx('menu.lines')], ['search', tx('menu.search')], ['stops', tx('menu.stops')], ['last', tx('settings.last')]])}</fieldset>
    <h2><label for="reserve">${tx('settings.reserve')}</label></h2>
    <select class="field" id="reserve">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => `<option value="${n}"${n === setting.reserve ? ' selected' : ''}>${tx('time.minutes', { m: n })}</option>`).join('')}</select>
-   <h2>${tx('settings.timetables')}</h2>
+   <h2>${tx('settings.update')}</h2>
    <p class="soft" style="margin:10px 0">${tx('settings.validity', { from: label(0), to: label(T.days - 1) })}</p>
    <button class="plain" id="check">${tx('settings.check')}</button> <span class="soft" id="checked" role="status"></span>
    ${config.golemio ? `<fieldset><legend><h2>${tx('settings.live')}</h2></legend>${radios('live', setting.live, [['wifi', tx('settings.wifi')], ['always', tx('settings.always')], ['off', tx('settings.off')]])}</fieldset>
@@ -742,6 +743,11 @@ function pageSettings() {
    <p class="soft" style="margin:10px 0 24px">${tx('settings.noKey', { link: '<a class="link" href="https://api.golemio.cz/api-keys/" rel="noopener" target="_blank">api.golemio.cz/api-keys</a>' })}</p>` : ''}
    <p class="soft" style="margin:24px 0">${tx('settings.version', { name: esc(config.name), version: esc(config.version) })}</p></main>`;
   for (const n of ['start', 'live']) app.querySelectorAll(`[name=${n}]`).forEach(x => x.onchange = () => store.set(n, x.value));
+  app.querySelectorAll('[name=app]').forEach(x => x.onchange = async () => {
+    const to = config.apps.find(a => a.app === x.value), stored = await caches.has(to.id + '-data').catch(() => false);
+    if (navigator.onLine || stored) return location.replace(`../${to.app}/`);
+    $('#appmsg').textContent = tx('settings.firstOnline'); $(`#app-${config.app}`).checked = true;
+  });
   $('#reserve').onchange = e => store.set('reserve', +e.target.value);
   $('#check').onclick = async () => { $('#checked').textContent = tx('settings.checking'); const m = await update(), c = $('#checked'); if (c) c.textContent = m; };
   const test = async k => {
@@ -756,7 +762,8 @@ function pageSettings() {
 
 boot();
 if ('serviceWorker' in navigator) {
-  const had = !!navigator.serviceWorker.controller;
+  const had = navigator.serviceWorker.controller?.scriptURL === new URL('sw.js', location).href;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) note(tx('data.newApp'), tx('button.use'), () => location.reload()); });
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});   // the opening page
 }

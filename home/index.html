@@ -1,19 +1,17 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Linkář</title>
+<title>{{name}}</title>
 <link rel="icon" href="icon-192.png">
-<style>
-body{font:17px/1.45 system-ui,sans-serif;max-width:560px;margin:0 auto;padding:32px 16px;color:light-dark(#1a1718,#eee);background:light-dark(#fff,#151314)}
-h1{font-size:30px;margin:0 0 20px}
-a{display:block;padding:16px 18px;margin:0 0 12px;border-radius:12px;background:#0b4f9c;color:#fff;text-decoration:none}
-b{display:block;font-size:20px}
-</style>
+<script>
+// opens the timetables used last, they are switched in Settings
+var apps = {{apps}}, last = null;
+try { last = localStorage.getItem('timetables.app'); } catch (e) {}
+location.replace((apps.indexOf(last) < 0 ? '{{default}}' : last) + '/');
+</script>
 </head>
-<body>
-<h1>Linkář</h1>
-{{apps}}</body>
+<body><noscript>{{links}}</noscript></body>
 </html>

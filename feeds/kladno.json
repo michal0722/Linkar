@@ -1,7 +1,6 @@
 {
   "id": "linkar-kladno",
-  "name": "Linkář Kladno",
-  "description": "Jízdní řády MHD Kladno, které fungují i bez internetu",
+  "name": "MHD Kladno",
   "language": "cs",
   "feed": "https://portal.cisjr.cz/pub/netex/NeTEx_VerejnaLinkovaDoprava.zip",
   "format": "netex",
