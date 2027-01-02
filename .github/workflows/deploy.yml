@@ -1,10 +1,10 @@
+# The site is always built from the newest tag in the default branch. Pushing to a branch publishes nothing.
 name: Deploy
 on:
   schedule:
     - cron: "17 4 * * *"   # every day, PID publishes new data around 4:30 local time
   workflow_dispatch:
   push:
-    branches: [master]
     tags: ["**"]
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # tags are needed for the version
+          fetch-depth: 0   # all tags
       # when a feed is down, its timetables from the last run are used
       - uses: actions/cache@v4
         with:
@@ -56,8 +56,15 @@ jobs:
           restore-keys: dist-
       - name: Build
         run: |
-          version=$(git tag --points-at HEAD --sort=-version:refname | head -n 1)
-          python3 build.py --version "${version:-$(git describe --tags --always)}"
+          # the last commit with a tag; when it has more of them, the newest one counts
+          if near=$(git describe --tags --abbrev=0 2> /dev/null); then
+            version=$(git tag --points-at "$near^{}" --sort=-version:refname --sort=-creatordate | head -n 1)
+            git checkout --quiet "$version"
+          else
+            version=$(git describe --always)
+          fi
+          echo "Building $version"
+          python3 build.py --version "$version"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
